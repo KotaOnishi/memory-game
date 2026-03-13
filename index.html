@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>神経衰弱</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: sans-serif;
+      background: #1a1a2e;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      gap: 32px;
+    }
+
+    h1 { font-size: 2rem; letter-spacing: 4px; }
+
+    #score {
+      font-size: 1.4rem;
+    }
+
+    #board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .card {
+      width: 120px;
+      height: 160px;
+      perspective: 800px;
+      cursor: pointer;
+    }
+
+    .card-inner {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.4s ease;
+    }
+
+    .card.flipped .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-front, .card-back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 12px;
+      backface-visibility: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3.5rem;
+      user-select: none;
+    }
+
+    .card-back {
+      background: linear-gradient(135deg, #0f3460, #16213e);
+      border: 2px solid #e94560;
+      font-size: 2rem;
+    }
+
+    .card-front {
+      background: linear-gradient(135deg, #fff, #f0f0f0);
+      color: #333;
+      transform: rotateY(180deg);
+      border: 2px solid #ccc;
+    }
+
+    .card.matched .card-front {
+      background: linear-gradient(135deg, #d4edda, #a8d5b5);
+      border-color: #28a745;
+    }
+
+    #clear-message {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      animation: fadeIn 0.5s ease;
+    }
+
+    #clear-message h2 {
+      font-size: 2.5rem;
+      color: #ffd700;
+    }
+
+    #retry-btn {
+      padding: 14px 40px;
+      font-size: 1.1rem;
+      background: #e94560;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    #retry-btn:hover { background: #c73652; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.9); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>神経衰弱</h1>
+  <div id="score">スコア: 0 / 3</div>
+  <div id="board"></div>
+
+  <div id="clear-message">
+    <h2>🎉 ゲームクリア！</h2>
+    <p>全ペアを見つけました！</p>
+    <button id="retry-btn">再挑戦</button>
+  </div>
+
+  <script>
+    const PAIRS = ['🍎', '🍊', '🍋'];
+
+    let cards = [];
+    let flipped = [];
+    let matched = 0;
+    let locked = false;
+
+    function shuffle(arr) {
+      return [...arr].sort(() => Math.random() - 0.5);
+    }
+
+    function updateScore() {
+      document.getElementById('score').textContent = `スコア: ${matched} / 3`;
+    }
+
+    function checkClear() {
+      if (matched === 3) {
+        setTimeout(() => {
+          document.getElementById('board').style.display = 'none';
+          document.getElementById('score').style.display = 'none';
+          document.getElementById('clear-message').style.display = 'flex';
+        }, 600);
+      }
+    }
+
+    function onCardClick(cardEl, value) {
+      if (locked) return;
+      if (cardEl.classList.contains('flipped')) return;
+      if (cardEl.classList.contains('matched')) return;
+
+      cardEl.classList.add('flipped');
+      flipped.push({ el: cardEl, value });
+
+      if (flipped.length === 2) {
+        locked = true;
+        const [a, b] = flipped;
+
+        if (a.value === b.value) {
+          a.el.classList.add('matched');
+          b.el.classList.add('matched');
+          matched++;
+          updateScore();
+          flipped = [];
+          locked = false;
+          checkClear();
+        } else {
+          setTimeout(() => {
+            a.el.classList.remove('flipped');
+            b.el.classList.remove('flipped');
+            flipped = [];
+            locked = false;
+          }, 900);
+        }
+      }
+    }
+
+    function initGame() {
+      matched = 0;
+      flipped = [];
+      locked = false;
+      updateScore();
+
+      document.getElementById('board').style.display = 'grid';
+      document.getElementById('score').style.display = 'block';
+      document.getElementById('clear-message').style.display = 'none';
+
+      const values = shuffle([...PAIRS, ...PAIRS]);
+      const board = document.getElementById('board');
+      board.innerHTML = '';
+
+      values.forEach(value => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="card-inner">
+            <div class="card-back">🂠</div>
+            <div class="card-front">${value}</div>
+          </div>
+        `;
+        card.addEventListener('click', () => onCardClick(card, value));
+        board.appendChild(card);
+      });
+    }
+
+    document.getElementById('retry-btn').addEventListener('click', initGame);
+
+    initGame();
+  </script>
+</body>
+</html>
